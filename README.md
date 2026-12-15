@@ -44,3 +44,7 @@ ux test-alert      send a test Signal message
 5. Two systemd user services with timers: `netwatch.py check` every 5 minutes, and `netwatch.py signal-poll` every minute if you want Signal commands. Both are `Type=oneshot`.
 
 Written for a UniFi Express (UniFi OS, Python 3.9 on the router). Other UniFi gateways keep their files in similar places, but the paths in `collect.py` may need changing.
+
+## License
+
+MIT (see `LICENSE`).
