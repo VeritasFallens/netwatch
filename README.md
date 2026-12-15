@@ -45,6 +45,10 @@ ux test-alert      send a test Signal message
 
 Written for a UniFi Express (UniFi OS, Python 3.9 on the router). Other UniFi gateways keep their files in similar places, but the paths in `collect.py` may need changing.
 
+## History
+
+Published in December 2026 from the copy that has run on my home network since 2026-11-30, with site-specific settings moved into `config.json`.
+
 ## License
 
 MIT (see `LICENSE`).

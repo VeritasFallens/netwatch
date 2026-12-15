@@ -28,6 +28,7 @@ SIG = str(Path.home() / ".local/bin/sig")
 # Site settings live in config.json (not in git; see config.example.json).
 _cfg = json.loads((HOME / "config.json").read_text())
 ROUTER = _cfg["router"]
+ROUTER_IP = ROUTER.split("@")[-1]  # the gateway's LAN address
 GATEWAY_MAC = _cfg["gateway_mac"].lower()  # how we know the laptop is at home
 # name, ip, mac (for wake), checks in a row before alerting (one check = 5 min)
 WATCH = [tuple(w) for w in _cfg["watch"]]
@@ -59,8 +60,8 @@ def ago(seconds):
 
 def at_home():
     try:
-        subprocess.run(["ping", "-c1", "-W2", "10.0.0.1"], capture_output=True, timeout=5)
-        out = subprocess.run(["ip", "neigh", "show", "10.0.0.1"], capture_output=True, text=True).stdout
+        subprocess.run(["ping", "-c1", "-W2", ROUTER_IP], capture_output=True, timeout=5)
+        out = subprocess.run(["ip", "neigh", "show", ROUTER_IP], capture_output=True, text=True).stdout
         return GATEWAY_MAC in out.lower()
     except Exception:
         return False
@@ -233,7 +234,7 @@ def check():
         if st["ssh_fails"] == SSH_FAIL_ALERT:
             send("netwatch can't SSH into the router (UniFi Express) for the last "
                  f"{SSH_FAIL_ALERT * 5} min. A firmware update may have removed the key: "
-                 "re-run `ssh-copy-id -i ~/.ssh/id_ed25519.pub root@10.0.0.1`.\n" + str(e)[:200])
+                 f"re-run `ssh-copy-id -i ~/.ssh/id_ed25519.pub {ROUTER}`.\n" + str(e)[:200])
         save(RUN / "status.json", st)
         return
     if st.get("ssh_fails", 0) >= SSH_FAIL_ALERT:
@@ -413,7 +414,7 @@ def cmd_wake(target):
     py = ("import socket\nm=bytes.fromhex('%s')\ns=socket.socket(socket.AF_INET,socket.SOCK_DGRAM)\n"
           "s.setsockopt(socket.SOL_SOCKET,socket.SO_BROADCAST,1)\n"
           "s.setsockopt(socket.SOL_SOCKET,25,b'br0')\n"  # SO_BINDTODEVICE: send on the LAN bridge
-          "for p in (9,7): s.sendto(b'\\xff'*6+m*16,('10.0.0.255',p))\n" % mac.replace(":", ""))
+          "for p in (9,7): s.sendto(b'\\xff'*6+m*16,('255.255.255.255',p))\n" % mac.replace(":", ""))
     subprocess.run(SSH + ["python3", "-"], input=py, text=True, check=True)
     print(f"magic packet sent to {mac} from the router. Give it a minute or two, then `ux status`.")
 
